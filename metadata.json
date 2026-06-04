@@ -1,0 +1,5 @@
+{
+  "name": "KK Resource Management Services",
+  "description": "A full-stack resource management and job mediation platform connecting job seekers with clients for local services like security, maintenance, and labor.",
+  "requestFramePermissions": ["geolocation"]
+}

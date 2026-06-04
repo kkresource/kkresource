@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required) - The unique ID of the user.
+    //   - displayName: string (required) - The user's display name.
+    //   - email: string (required) - The user's email address.
+    //   - role: string (required, enum: ['job_seeker', 'client', 'admin']) - The user's role.
+    //   - bio: string (optional) - A brief biography or description.
+    //   - skills: list (optional) - A list of skills for job seekers.
+    //   - location: string (optional) - The user's location.
+    //   - createdAt: string (optional, ISO 8601) - The date and time the profile was created.
+    //
+    // Collection: jobs
+    // Document ID: {jobId}
+    // Fields:
+    //   - id: string (required) - The unique ID of the job listing.
+    //   - clientUid: string (required) - The UID of the client who posted the job.
+    //   - title: string (required) - The title of the job.
+    //   - description: string (required) - A detailed description of the job.
+    //   - category: string (required, enum: ['Security Guard', 'Watchman', 'Electrician', 'Plumber', 'Labour', 'Cleaner', 'Others']) - The category of the job.
+    //   - location: string (required) - The location of the job.
+    //   - workersRequired: int (required) - Number of workers required.
+    //   - salary: string (optional) - The salary or pay for the job.
+    //   - jobType: string (required, enum: ['Full-time', 'Part-time', 'Contract']) - The type of job.
+    //   - duration: string (optional) - Duration of the job if temporary.
+    //   - status: string (required, enum: ['open', 'closed']) - The status of the job listing.
+    //   - createdAt: string (optional, ISO 8601) - The date and time the job was posted.
+    //
+    // Collection: applications
+    // Document ID: {applicationId}
+    // Fields:
+    //   - id: string (required) - The unique ID of the application.
+    //   - jobId: string (required) - The ID of the job listing.
+    //   - jobTitle: string (required) - The title of the job.
+    //   - jobSeekerUid: string (required) - The UID of the job seeker who applied.
+    //   - seekerName: string (required) - The name of the job seeker.
+    //   - seekerPhone: string (required) - The phone number of the job seeker.
+    //   - seekerSkills: string (optional) - Skills/Experience.
+    //   - status: string (required, enum: ['pending', 'contacted', 'placed', 'rejected']) - The status of the application.
+    //   - message: string (optional) - A message from the job seeker.
+    //   - createdAt: string (optional, ISO 8601) - The date and time the application was submitted.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "bhaskarclgeprojects@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'displayName', 'email', 'role']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.role in ['job_seeker', 'client', 'admin'] &&
+             (!('username' in data) || (data.username is string && data.username.size() < 50)) &&
+             (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() < 20)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() < 1000)) &&
+             (!('skills' in data) || (data.skills is list && data.skills.size() < 50)) &&
+             (!('location' in data) || (data.location is string && data.location.size() < 100)) &&
+             (!('companyName' in data) || (data.companyName is string && data.companyName.size() < 200)) &&
+             (!('companyType' in data) || data.companyType in ['Startup', 'SME', 'Enterprise']) &&
+             (!('addressLine1' in data) || (data.addressLine1 is string && data.addressLine1.size() < 300)) &&
+             (!('city' in data) || (data.city is string && data.city.size() < 100)) &&
+             (!('state' in data) || (data.state is string && data.state.size() < 100)) &&
+             (!('country' in data) || (data.country is string && data.country.size() < 100)) &&
+             (!('pincode' in data) || (data.pincode is string && data.pincode.size() < 20)) &&
+             (!('industryType' in data) || (data.industryType is string && data.industryType.size() < 100)) &&
+             (!('companyWebsite' in data) || (data.companyWebsite is string && data.companyWebsite.size() < 200)) &&
+             (!('companySize' in data) || (data.companySize is string && data.companySize.size() < 50)) &&
+             (!('gstNumber' in data) || (data.gstNumber is string && data.gstNumber.size() < 50)) &&
+             (!('qualification' in data) || (data.qualification is string && data.qualification.size() < 100)) &&
+             (!('experience' in data) || (data.experience is string && data.experience.size() < 100)) &&
+             (!('industry' in data) || (data.industry is string && data.industry.size() < 100)) &&
+             (!('acceptedTerms' in data) || data.acceptedTerms is bool) &&
+             (!('subscribedToNotifications' in data) || data.subscribedToNotifications is bool) &&
+             (!('accountStatus' in data) || data.accountStatus in ['Active', 'Pending', 'Blocked']) &&
+             (!('lastLogin' in data) || isValidDateString(data.lastLogin)) &&
+             (!('createdAt' in data) || isValidDateString(data.createdAt));
+    }
+
+    function isValidJob(data) {
+      return hasRequiredFields(['id', 'clientUid', 'title', 'description', 'category', 'location', 'workersRequired', 'jobType', 'status']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.clientUid is string && data.clientUid.size() > 0 &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 5000 &&
+             data.category in ['Security Guard', 'Watchman', 'Electrician', 'Plumber', 'Labour', 'Cleaner', 'Others'] &&
+             data.location is string && data.location.size() > 0 && data.location.size() < 200 &&
+             data.workersRequired is number && data.workersRequired > 0 &&
+             data.jobType in ['Full-time', 'Part-time', 'Contract'] &&
+             data.status in ['open', 'closed'] &&
+             (!('salary' in data) || (data.salary is string && data.salary.size() < 100)) &&
+             (!('duration' in data) || (data.duration is string && data.duration.size() < 100)) &&
+             (!('createdAt' in data) || isValidDateString(data.createdAt));
+    }
+
+    function isValidApplication(data) {
+      return hasRequiredFields(['id', 'jobId', 'jobTitle', 'clientUid', 'jobSeekerUid', 'seekerName', 'seekerPhone', 'status']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.jobId is string && data.jobId.size() > 0 &&
+             data.jobTitle is string && data.jobTitle.size() > 0 &&
+             data.clientUid is string && data.clientUid.size() > 0 &&
+             data.jobSeekerUid is string && data.jobSeekerUid.size() > 0 &&
+             data.seekerName is string && data.seekerName.size() > 0 &&
+             data.seekerPhone is string && data.seekerPhone.size() > 0 &&
+             data.status in ['pending', 'contacted', 'placed', 'rejected'] &&
+             (!('seekerSkills' in data) || (data.seekerSkills is string && data.seekerSkills.size() < 2000)) &&
+             (!('message' in data) || (data.message is string && data.message.size() < 2000)) &&
+             (!('createdAt' in data) || isValidDateString(data.createdAt));
+    }
+
+    function isValidRequest(data) {
+      return hasRequiredFields(['id', 'clientUid', 'clientName', 'subject', 'message', 'status']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.clientUid is string && data.clientUid.size() > 0 &&
+             data.clientName is string && data.clientName.size() > 0 &&
+             data.subject is string && data.subject.size() > 0 && data.subject.size() < 200 &&
+             data.message is string && data.message.size() > 0 && data.message.size() < 5000 &&
+             data.status in ['pending', 'reviewed', 'resolved'] &&
+             (!('createdAt' in data) || isValidDateString(data.createdAt));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role != 'admin' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidJob(request.resource.data) && (request.resource.data.clientUid == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && isValidJob(request.resource.data) && (resource.data.clientUid == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.clientUid == request.auth.uid || isAdmin());
+    }
+
+    match /applications/{applicationId} {
+      allow read: if isAuthenticated() && (resource.data.jobSeekerUid == request.auth.uid || resource.data.clientUid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidApplication(request.resource.data) && request.resource.data.jobSeekerUid == request.auth.uid;
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.clientUid == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /requests/{requestId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.clientUid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidRequest(request.resource.data) && request.resource.data.clientUid == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores profile information for job seekers and clients.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique ID of the user." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "username": { "type": "string", "description": "Optional username." },
+        "email": { "type": "string", "description": "The user's email address." },
+        "mobileNumber": { "type": "string", "description": "The user's mobile number." },
+        "role": { "type": "string", "enum": ["job_seeker", "client", "admin"], "description": "The user's role." },
+        "bio": { "type": "string", "description": "A brief biography or description." },
+        "skills": { "type": "array", "items": { "type": "string" }, "description": "A list of skills for job seekers." },
+        "location": { "type": "string", "description": "The user's location." },
+        "companyName": { "type": "string", "description": "Client company name." },
+        "companyType": { "type": "string", "enum": ["Startup", "SME", "Enterprise"], "description": "Type of the company." },
+        "addressLine1": { "type": "string", "description": "Primary address line." },
+        "city": { "type": "string", "description": "City of residence/operation." },
+        "state": { "type": "string", "description": "State of residence/operation." },
+        "country": { "type": "string", "description": "Country of residence/operation." },
+        "pincode": { "type": "string", "description": "Postal code." },
+        "industryType": { "type": "string", "description": "Industry the company operates in." },
+        "companyWebsite": { "type": "string", "description": "Official company website." },
+        "companySize": { "type": "string", "description": "Number of employees." },
+        "gstNumber": { "type": "string", "description": "GST or Registration ID." },
+        "qualification": { "type": "string", "description": "Job seeker's highest qualification." },
+        "experience": { "type": "string", "description": "Job seeker's total experience." },
+        "industry": { "type": "string", "description": "Preferred industry for seeker." },
+        "acceptedTerms": { "type": "boolean", "description": "Whether the user accepted terms." },
+        "subscribedToNotifications": { "type": "boolean", "description": "Notification preference." },
+        "accountStatus": { "type": "string", "enum": ["Active", "Pending", "Blocked"], "description": "Account status." },
+        "lastLogin": { "type": "string", "format": "date-time", "description": "Timestamp of last login." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The date and time the profile was created." }
+      },
+      "required": ["uid", "displayName", "email", "role"]
+    },
+    "JobListing": {
+      "title": "Job Listing",
+      "description": "Stores information about job opportunities.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the job listing." },
+        "clientUid": { "type": "string", "description": "The UID of the client who posted the job." },
+        "title": { "type": "string", "description": "The title of the job." },
+        "description": { "type": "string", "description": "A detailed description of the job." },
+        "category": { "type": "string", "enum": ["Security Guard", "Watchman", "Electrician", "Plumber", "Labour", "Cleaner", "Others"], "description": "The category of the job." },
+        "location": { "type": "string", "description": "The location of the job." },
+        "workersRequired": { "type": "integer", "description": "Number of workers required." },
+        "salary": { "type": "string", "description": "The salary or pay for the job." },
+        "jobType": { "type": "string", "enum": ["Full-time", "Part-time", "Contract"], "description": "The type of job." },
+        "duration": { "type": "string", "description": "Duration of the job if temporary." },
+        "status": { "type": "string", "enum": ["open", "closed"], "description": "The status of the job listing." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The date and time the job was posted." }
+      },
+      "required": ["id", "clientUid", "title", "description", "category", "location", "workersRequired", "jobType", "status"]
+    },
+    "JobApplication": {
+      "title": "Job Application",
+      "description": "Stores mediator-based applications from job seekers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the application." },
+        "jobId": { "type": "string", "description": "The ID of the job listing." },
+        "jobTitle": { "type": "string", "description": "The title of the job applied for." },
+        "jobSeekerUid": { "type": "string", "description": "The UID of the job seeker who applied." },
+        "seekerName": { "type": "string", "description": "The name of the job seeker." },
+        "seekerPhone": { "type": "string", "description": "The phone number of the job seeker." },
+        "seekerSkills": { "type": "string", "description": "The skills or experience of the job seeker." },
+        "message": { "type": "string", "description": "An optional message from the job seeker." },
+        "status": { "type": "string", "enum": ["pending", "contacted", "placed", "rejected"], "description": "The status of the application managed by admin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The date and time the application was submitted." }
+      },
+      "required": ["id", "jobId", "jobTitle", "jobSeekerUid", "seekerName", "seekerPhone", "status"]
+    },
+    "ClientRequest": {
+      "title": "Client Request",
+      "description": "Stores request letters from clients to admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the request." },
+        "clientUid": { "type": "string", "description": "The UID of the client who sent the request." },
+        "clientName": { "type": "string", "description": "The name of the client." },
+        "subject": { "type": "string", "description": "The subject of the request." },
+        "message": { "type": "string", "description": "The content of the request letter." },
+        "status": { "type": "string", "enum": ["pending", "reviewed", "resolved"], "description": "The status of the request." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The date and time the request was sent." }
+      },
+      "required": ["id", "clientUid", "clientName", "subject", "message", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "UserProfile", "description": "User profiles collection." },
+    "/jobs/{jobId}": { "schema": "JobListing", "description": "Job listings collection." },
+    "/applications/{applicationId}": { "schema": "JobApplication", "description": "Job applications collection." },
+    "/requests/{requestId}": { "schema": "ClientRequest", "description": "Client requests collection." }
+  }
+}
